@@ -80,7 +80,7 @@ http.get('/user', ({ request, params, cookies }) => {
 | Property | Type | Description |
 |----------|------|-------------|
 | `request` | `Request` | Standard Fetch API Request |
-| `params` | `Record<string, string \| string[]>` | Path parameters. In msw 3.0.3 a repeating param (`:segments+`, `:path*`) arrives as one string with its slashes (`'a/b'`); the docs and the type also allow an array |
+| `params` | `Record<string, string \| string[]>` | Path parameters. In msw 3.0.8 a repeating param (`:segments+`, `:path*`) arrives as one string with its slashes (`'a/b'`); the docs and the type also allow an array |
 | `cookies` | `Record<string, string>` | Parsed request cookies |
 | `requestId` | `string` | Unique request identifier |
 
@@ -242,9 +242,9 @@ graphql.query('GetUser', (req, res, ctx) => {
   return res(ctx.data({ user: { id, name: 'John' } }))
 })
 
-// GOOD: v2 (msw 3 moved operations onto graphql.link(), see migration-v2-to-v3.md)
-// @ts-expect-error msw 3 has no graphql.query(); define operations on graphql.link()
-graphql.query('GetUser', ({ variables }) => {
+// GOOD: the v2 resolver shape, written for msw 3, which defines operations on a link
+// (msw 2 called graphql.query() on the namespace; see migration-v2-to-v3.md)
+graphql.link('/graphql').query('GetUser', ({ variables }) => {
   const { id } = variables
   return HttpResponse.json({
     data: { user: { id, name: 'John' } },

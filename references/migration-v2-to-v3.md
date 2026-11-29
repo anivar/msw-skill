@@ -1,6 +1,6 @@
 # MSW v2 to v3 Migration Guide
 
-MSW 3.0 (checked against 3.0.3) restructures the package entrypoints, makes GraphQL mocking link-first, and unifies the handling of unhandled requests and WebSocket connections. Official guide: https://mswjs.io/docs/migrations/2.x-to-3.x — MSW also ships **codemods** for the migration (see the official guide's "Codemods" link).
+MSW 3.0 (checked against 3.0.8) restructures the package entrypoints, makes GraphQL mocking link-first, and unifies the handling of unhandled requests and WebSocket connections. Official guide: https://mswjs.io/docs/migrations/2.x-to-3.x — MSW also ships **codemods** for the migration (see the official guide's "Codemods" link).
 
 ## Contents
 
@@ -21,14 +21,14 @@ MSW 3.0 (checked against 3.0.3) restructures the package entrypoints, makes Grap
 | Requirement | v2 | v3 |
 |-------------|----|----|
 | Module format | CJS + ESM | **ESM only** |
-| Node.js | v18+ | **v22+** (v24 and v26 also supported; msw 3.0.3's `engines` field says `>=22.12.0`) |
+| Node.js | v18+ | **v22+** (v24 and v26 also supported; msw 3.0.8's `engines` field says `>=22.12.0`) |
 | TypeScript | v4.7+ (msw 2.15.0 declares `>=4.8`) | **v5.9+** (v6.0 and v7.0 also supported) |
 
 If your project still needs CommonJS, Node.js <22, or TypeScript <5.9, stay on `msw@2` (`^2.15.0`) until you can upgrade the toolchain.
 
 ## Imports — everything moves to subpaths
 
-Request handlers, event handlers, and utilities are now exported from designated entrypoints instead of the package root. In msw 3.0.3 the root `msw` module still re-exports most of them (`http`, `HttpResponse`, `ws`, `sse`, `delay`, `bypass`, `passthrough`, `isCommonAssetRequest`), but not `graphql`, `setupServer` or `setupWorker`. Follow the subpaths: an import of `graphql` from `msw` breaks.
+Request handlers, event handlers, and utilities are now exported from designated entrypoints instead of the package root. In msw 3.0.8 the root `msw` module still re-exports most of them (`http`, `HttpResponse`, `ws`, `sse`, `delay`, `bypass`, `passthrough`, `isCommonAssetRequest`), but not `graphql`, `setupServer` or `setupWorker`. Follow the subpaths: an import of `graphql` from `msw` breaks.
 
 Before (v2):
 
@@ -161,7 +161,7 @@ If you used `handleRequest` to build a custom interception layer, look at the ex
 ## Path matching moved to `@msw/url`
 
 msw 3.0.0 replaced `path-to-regexp` with its own matcher, `@msw/url`. Two results of this change are
-not in the msw migration guide. Both were measured with the same handlers on msw 2.15.0 and msw 3.0.3.
+not in the msw migration guide. Both were measured with the same handlers on msw 2.15.0 and msw 3.0.3, and rechecked on 3.0.8.
 
 **A repeating path parameter is one string, not an array.**
 

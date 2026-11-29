@@ -5,6 +5,7 @@
 // The examples run under Vitest with globals enabled and @testing-library/jest-dom matchers, as
 // references/test-patterns.md sets up.
 /// <reference types="vitest/globals" />
+/// <reference types="vite/client" />
 import "@testing-library/jest-dom/vitest";
 import type { BoundFunctions, queries } from "@testing-library/dom";
 import type { DocumentNode } from "graphql";

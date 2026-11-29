@@ -37,8 +37,52 @@ export default defineConfig({
 
 ## Setup for Jest
 
+msw 3 is ESM-only, and Jest's default CommonJS runtime cannot `require()` it. The CommonJS setup that worked for msw 2 fails before any test runs:
+
+```text
+Must use import to load ES Module: node_modules/msw/lib/node/index.js
+```
+
+Pick one of two routes (measured with Jest 30.5.2, jest-fixed-jsdom 0.0.11 and msw 3.0.8):
+
+| Node.js | Route | What changes |
+|---------|-------|--------------|
+| 24.9 or later | Jest `require()`s the ES module itself | Run Jest with `NODE_OPTIONS=--experimental-vm-modules`; the config and setup files stay CommonJS |
+| 22 | Native ESM in Jest | `"type": "module"` (or `.mjs` files), `transform: {}` in the config, `import` syntax, and the same `NODE_OPTIONS` flag |
+
+Without the flag, neither route loads msw. On Node.js 22 the flag alone is not enough: the files that import msw must be ES modules.
+
+```javascript
+// jest.config.js (Node.js 24.9+, CommonJS project)
+// npm i -D jest-fixed-jsdom
+module.exports = {
+  setupFilesAfterEnv: ['./jest.setup.js'],
+  // jest-environment-jsdom replaces Node.js globals with polyfills and drops TextEncoder and
+  // fetch, which msw needs ("ReferenceError: TextEncoder is not defined"). jest-fixed-jsdom is
+  // jsdom with the Node.js globals put back, and it sets the export conditions msw/node needs.
+  testEnvironment: 'jest-fixed-jsdom',
+}
+```
+
+```json
+{
+  "scripts": {
+    "test": "NODE_OPTIONS=--experimental-vm-modules jest"
+  }
+}
+```
+
+```javascript
+// jest.config.js (Node.js 22, "type": "module" in package.json)
+export default {
+  setupFilesAfterEnv: ['./jest.setup.js'],
+  testEnvironment: 'jest-fixed-jsdom',
+  transform: {}, // no transform: Jest loads the files as ES modules
+}
+```
+
 ```typescript
-// jest.setup.ts
+// jest.setup.js — the same file on both routes, as an ES module
 import { server } from './src/mocks/node'
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
@@ -46,24 +90,7 @@ afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 ```
 
-```javascript
-// jest.config.js
-// npm i -D jest-fixed-jsdom
-module.exports = {
-  setupFilesAfterEnv: ['./jest.setup.ts'],
-  // jest-environment-jsdom intentionally replaces Node.js built-ins with
-  // polyfills, which breaks MSW 2.x's Fetch primitives. jest-fixed-jsdom is a
-  // superset of it with the built-in Node.js modules added back.
-  testEnvironment: 'jest-fixed-jsdom',
-  testEnvironmentOptions: {
-    // JSDOM defaults to the "browser" export condition, which breaks
-    // `import { setupServer } from 'msw/node'`.
-    customExportConditions: [''],
-  },
-}
-```
-
-Upstream describes the `jest-fixed-jsdom` environment as a workaround and recommends Vitest, which has none of the Node.js globals issues.
+A Node-only suite (no DOM) uses `testEnvironment: 'node'` and needs no jsdom package. TypeScript test files on the native ESM route need a transform that keeps ESM, such as `ts-jest` with `useESM`. Upstream calls `jest-fixed-jsdom` a workaround and recommends Vitest, which needs none of this.
 
 ## Per-Test Overrides
 
@@ -364,14 +391,14 @@ In Apollo Client 4, `ApolloProvider` is exported from `@apollo/client/react`, no
 
 ## Conditional Browser Mocking
 
-Browser mocking requires the worker script on disk first — run `npx msw init <PUBLIC_DIR> --save` and commit the generated `mockServiceWorker.js` (see `rules/setup-file-organization.md`). Without it, `worker.start()` fails because the registration 404s.
+Browser mocking needs the worker script served at `/mockServiceWorker.js`. On Vite, add the `msw/vite` plugin (v3), which serves it. Elsewhere, run `npx msw init <PUBLIC_DIR> --save` and commit the generated `mockServiceWorker.js` (see `rules/setup-file-organization.md`). Without either, `worker.start()` fails because the registration 404s.
 
 Enable mocking only in development:
 
 ```tsx
 // src/main.tsx
 async function enableMocking() {
-  if (process.env.NODE_ENV !== 'development') {
+  if (!import.meta.env.DEV) { // Vite; with webpack, process.env.NODE_ENV !== 'development'
     return
   }
   const { worker } = await import('./mocks/browser')

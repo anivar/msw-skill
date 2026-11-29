@@ -128,7 +128,7 @@ http.get('/api/user/:id', resolver)
 ```
 
 A string predicate takes `:name`, `:name?`, `:name*`, `:name+` and `*`. It does not take RegExp
-tokens: in msw 3.0.3, `'/api/user/:id(\\d+)'` matches no request. Use a `RegExp` predicate for that.
+tokens: in msw 3.0.8, `'/api/user/:id(\\d+)'` matches no request. Use a `RegExp` predicate for that.
 
 ### Wildcard — Matches path prefix
 
@@ -209,7 +209,7 @@ A bare `*` is an *unnamed* group, so there is no `params['*']` — reading it gi
 
 ```typescript
 http.get('/files/:path*', ({ params }) => {
-  // msw 3.0.3 passes the matched segments as one string: 'a/b/c.txt'.
+  // msw 3.0.8 passes the matched segments as one string: 'a/b/c.txt'.
   // The docs and the type also allow an array, so accept both.
   const path = [params.path ?? []].flat().join('/')
   return HttpResponse.json({ path })

@@ -2,7 +2,7 @@
 
 > This document is for AI agents and LLMs to follow when writing, reviewing, or debugging MSW (Mock Service Worker) handlers, server setup, and test patterns. It compiles all rules and references into a single executable guide.
 
-**Baseline:** msw ^3.0.0 (audited against 3.0.3; ESM-only, Node.js >=22, TypeScript >=5.9)
+**Baseline:** msw ^3.0.0 (audited against 3.0.8; ESM-only, Node.js >=22, TypeScript >=5.9)
 
 ---
 
@@ -59,7 +59,7 @@ http.get('/post', ({ request }) => {
 })
 ```
 
-### Rule: Use v2 Destructured Resolver Signature
+### Rule: Use the Destructured Resolver Signature (v2 and later)
 
 v2 resolvers receive a single info object: `{ request, params, cookies, requestId }`.
 
@@ -81,7 +81,7 @@ Resolver info properties:
 | Property | Type | Description |
 |----------|------|-------------|
 | `request` | `Request` | Standard Fetch API Request object |
-| `params` | `Record<string, string \| string[]>` | Path parameters. In msw 3.0.3 a repeating param (`:segments+`, `:path*`) arrives as one string with its slashes (`'a/b'`); the docs and the type also allow an array |
+| `params` | `Record<string, string \| string[]>` | Path parameters. In msw 3.0.8 a repeating param (`:segments+`, `:path*`) arrives as one string with its slashes (`'a/b'`); the docs and the type also allow an array |
 | `cookies` | `Record<string, string>` | Parsed request cookies |
 | `requestId` | `string` | Unique request identifier |
 | `finalize` | `Function` | Schedule a cleanup callback to run after the resolver completes |
@@ -118,9 +118,9 @@ Complete v1 to v2 mapping:
 | `res.networkError(msg)` | `HttpResponse.error()` |
 | `res.once(...)` | `http.get(url, resolver, { once: true })` |
 
-### WebSocket Handlers (`ws`)
+### Rule: Mock WebSocket with `ws.link()`, and Name Its Two `connection` Events Correctly
 
-MSW mocks WebSocket connections too, through the `ws` namespace:
+An `http` handler never matches a WebSocket connection; mock it with a `ws.link()`:
 
 ```typescript
 import { ws } from 'msw/ws'
@@ -137,6 +137,8 @@ export const handlers = [
 ```
 
 `ws.link(url: string | URL | RegExp)` matches an endpoint; the `connection` event fires whenever a client opens a matching connection. `client.send()` accepts `string`, `Blob` and `ArrayBuffer`; `link.broadcast()` / `link.broadcastExcept()` reach every connected client; `server.connect()` forwards to the real server — without it, the handler *is* the server. See `references/handler-api.md` for the full member list.
+
+The life-cycle event on `server.events` is `websocket:connection` in v3 (it was `connection`); the link's own `addEventListener('connection')` keeps its name. With `onUnhandledFrame: 'error'`, a connection no link matches errors and logs "[MSW] Error: intercepted a WebSocket connection without a matching event handler".
 
 ---
 
@@ -187,9 +189,20 @@ afterAll(() => server.close())
 
 | Hook | Method | Purpose |
 |------|--------|---------|
-| `beforeAll` | `server.listen()` | Start intercepting requests |
+| `beforeAll` | `server.listen({ onUnhandledFrame: 'error' })` | Start intercepting; fail on a request no handler matches |
 | `afterEach` | `server.resetHandlers()` | Remove runtime overrides |
 | `afterAll` | `server.close()` | Stop intercepting, clean up |
+
+### Rule: Rename `onUnhandledRequest` to `onUnhandledFrame` Everywhere
+
+msw 3 has no `onUnhandledRequest`. TypeScript rejects it (TS2353); plain JavaScript ignores it, so the default `'warn'` applies and a missing handler sends the request to the real network while the suite stays green. Search JavaScript setup files, Storybook previews and `worker.start()` calls too.
+
+```typescript
+// @ts-expect-error msw 3 renamed onUnhandledRequest to onUnhandledFrame
+server.listen({ onUnhandledRequest: 'error' }) // ignored in JavaScript
+
+server.listen({ onUnhandledFrame: 'error' })
+```
 
 ### Rule: Organize Mocks in `src/mocks/`
 

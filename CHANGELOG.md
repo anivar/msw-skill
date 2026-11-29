@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.3.0
+
+Checked against **msw 3.0.8**, the latest release (3.0.3 before). Every claim test passes on 3.0.8 unchanged; 3.0.4 to 3.0.8 change no entrypoint, engine range or peer dependency.
+
+### Corrected — the skill taught something untrue
+
+- **The Jest setup in `references/test-patterns.md` could not load msw 3.** It was a CommonJS config written for msw 2, and Jest's CommonJS runtime cannot `require()` the ESM-only msw 3: the suite fails with "Must use import to load ES Module: node_modules/msw/lib/node/index.js". Measured with Jest 30.5.2, jest-fixed-jsdom 0.0.11 and msw 3.0.8, the section gives the two routes that load it: `NODE_OPTIONS=--experimental-vm-modules` on Node.js 24.9 and later, and native ESM in Jest on Node.js 22. It also says plain `jest-environment-jsdom` fails with "ReferenceError: TextEncoder is not defined", and that `jest-fixed-jsdom` already sets the export conditions.
+- **`references/server-api.md` listed 7 life-cycle events.** v3 adds `websocket:connection`, `websocket:error` and `graphql:subscription`. Its `worker.stop()` example is awaited, as v3 returns a Promise.
+- **The v1-to-v2 GraphQL "GOOD" example did not compile on msw 3.** It is written on `graphql.link()`.
+
+### Added
+
+- `rules/handler-websocket-link.md`: mock WebSocket with `ws.link()`, and tell its `connection` event from the `websocket:connection` life-cycle event. `.github/check/claims/websocket.test.mjs` measures both events and the unhandled-connection error.
+- `rules/setup-unhandled-frame-rename.md`: msw 3 ignores `onUnhandledRequest` in JavaScript, so a missing handler reaches the network.
+- `.github/check/claims/delay.test.mjs` measures `delay()`, `delay('real')` and `delay(ms)` in Node.js.
+
+### Changed
+
+- `setup-lifecycle-hooks` and anti-pattern 4 start the server with `onUnhandledFrame: 'error'`, as the quick reference does.
+- `setup-file-organization` is HIGH, not CRITICAL, and its browser and test files are separate blocks with their imports.
+- Conditional browser mocking names the `msw/vite` plugin and Vite's `import.meta.env.DEV`.
+- The two `-v2` rules are titled "v2 and later"; the description marks `graphql.query` as removed in v3.
+- The contents links in `server-api.md` and `anti-patterns.md` point at the renamed `onUnhandledFrame` headings.
+- The README lists 7 references, 22 rules, zod-skill as Zod 4 and Zod 3, and agentic-sdlc.
+- `bun run check` runs the claims as `node --test 'claims/*.test.mjs'`, which works on Node.js 22 as well as 26.
+
 ## 1.2.4
 
 Checked against **msw 3.0.3**, as in 1.2.3. Frontmatter and navigation only; no rule changes.

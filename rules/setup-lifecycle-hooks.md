@@ -39,7 +39,7 @@ test('shows default user', async () => {
 ```typescript
 import { server } from './mocks/node'
 
-beforeAll(() => server.listen())
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' })) // see test-unhandled-request.md
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 
@@ -60,7 +60,7 @@ test('shows default user', async () => {
 
 | Hook | Method | Purpose |
 |------|--------|---------|
-| `beforeAll` | `server.listen()` | Start intercepting requests |
+| `beforeAll` | `server.listen({ onUnhandledFrame: 'error' })` | Start intercepting; fail on a request no handler matches |
 | `afterEach` | `server.resetHandlers()` | Remove runtime overrides, restore initial handlers |
 | `afterAll` | `server.close()` | Stop intercepting, clean up |
 

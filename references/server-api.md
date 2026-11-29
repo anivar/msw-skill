@@ -7,7 +7,7 @@
 - [Server Methods](#server-methods)
 - [Worker Methods](#worker-methods)
 - [Lifecycle Events](#lifecycle-events)
-- [onUnhandledFrame Strategies](#onunhandledrequest-strategies)
+- [onUnhandledFrame Strategies](#onunhandledframe-strategies)
 - [server.boundary()](#serverboundary)
 
 ## setupServer (Node.js)
@@ -130,14 +130,14 @@ await worker.start({
 ### .stop()
 
 ```typescript
-worker.stop()
+await worker.stop() // v3 returns a Promise that resolves once mocking is off for this client
 ```
 
 `worker.stop()` is not a true opposite of `worker.start()`. It does **not** unregister the service worker — it instructs the worker to disable API mocking for the current client (page) only, which is what allows multiple open clients to hold different interception states. The stopped state does **not** survive a page reload; reloading resumes mocking.
 
 ## Lifecycle Events
 
-7 event types available on `server.events` / `worker.events`:
+HTTP traffic emits these seven events on `server.events` / `worker.events`:
 
 | Event | Payload | Description |
 |-------|---------|-------------|
@@ -148,6 +148,8 @@ worker.stop()
 | `response:mocked` | `{ request, requestId, response }` | Mocked response sent |
 | `response:bypass` | `{ request, requestId, response }` | Real response received |
 | `unhandledException` | `{ request, requestId, error }` | Handler threw error |
+
+WebSocket and GraphQL subscription traffic emits three more in v3: `websocket:connection` (a client opened a connection; renamed from `connection`), `websocket:error` and `graphql:subscription`. Their maps are `HttpNetworkFrameEventMap` and `WebSocketNetworkFrameEventMap` from `msw/experimental`; see `rules/handler-websocket-link.md`.
 
 ### Subscribing to events
 
