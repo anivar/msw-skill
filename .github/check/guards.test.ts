@@ -59,6 +59,8 @@ guard("1.2.1", "a native Response drops Set-Cookie only in the browser", /(?<!br
 guard("1.2.1", "the import map gives the v3 subpaths, not the root module", /\| `http`, `graphql`[^|]*\| `'msw'` \|/);
 guard("1.2.1", "the delay('real') note states msw 3 behaviour, not msw 2.15.0 internals", /in msw 2\.15\.0 both routes/);
 guard("1.2.1", "onUnhandledFrame: 'error' does not throw into the test", /fails the test immediately/i);
+guard("1.3.0", "msw 3 is ESM-only: the Jest setup names the route that loads it, not an msw 2 CommonJS fix", /breaks MSW 2\.x's Fetch primitives/);
+guard("1.3.0", "the life-cycle events are not only the seven HTTP ones in v3", /^7 event types available/);
 
 // Dates say when something was checked; the skill names the library version instead. Dates in code are data.
 guard(

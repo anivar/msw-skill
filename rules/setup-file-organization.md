@@ -1,6 +1,6 @@
 ---
 title: Organize Mocks in `src/mocks/` with Separate Handler, Server, and Worker Files
-impact: CRITICAL
+impact: HIGH
 description: Keep shared handlers in `handlers.ts`, server setup in `node.ts`, and worker setup in `browser.ts`. Avoid inline handlers in test files.
 tags: setup, organization, handlers, node, browser, file-structure
 ---
@@ -74,8 +74,11 @@ import { setupWorker } from 'msw/browser'
 import { handlers } from './handlers'
 
 export const worker = setupWorker(...handlers)
+```
 
+```typescript
 // test/user.test.ts — uses shared server, overrides only what's needed
+import { http, HttpResponse } from 'msw/http'
 import { server } from '../src/mocks/node'
 
 test('shows error state', () => {

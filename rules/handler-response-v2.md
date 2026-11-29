@@ -1,5 +1,5 @@
 ---
-title: Use `HttpResponse` Static Methods Instead of `res(ctx.*)`
+title: Use `HttpResponse` Static Methods Instead of `res(ctx.*)` (v2 and later)
 impact: CRITICAL
 description: v2 uses `HttpResponse.json()`, `HttpResponse.text()`, etc. The `res` and `ctx` helpers are removed.
 tags: handler, response, HttpResponse, ctx, res, v2, migration

@@ -7,14 +7,14 @@ description: >
   msw ^3.0.0. Use this skill whenever code imports msw or the user wants to mock a network request
   or an API in a JavaScript or TypeScript project, even if they only say "mock the API", "fake the
   backend" or "stub fetch". Triggers on: http.get, http.post, HttpResponse, setupServer,
-  setupWorker, graphql.query, ws.link, sse, server.use, onUnhandledRequest, "intercepted a request
+  setupWorker, graphql.query (removed in v3), ws.link, sse, server.use, onUnhandledRequest, "intercepted a request
   without a matching request handler", "mock service worker", "msw v3".
 license: MIT
-compatibility: "TypeScript/JavaScript projects using msw ^3.0.0 (audited against msw 3.0.3; Node.js >=22, TypeScript >=5.9)"
+compatibility: "TypeScript/JavaScript projects using msw ^3.0.0 (audited against msw 3.0.8; Node.js >=22, TypeScript >=5.9)"
 metadata:
   author: Anivar Aravind
   author_url: https://anivar.net
-  version: 1.2.4
+  version: 1.3.0
   tags: msw, mocking, api, testing, http, graphql, service-worker, fetch
 ---
 
@@ -75,15 +75,15 @@ it.concurrent('name', server.boundary(async () => {
 
 | Priority | Category | Impact | Prefix | Rules |
 |----------|----------|--------|--------|-------|
-| 1 | Handler Design | CRITICAL | `handler-` | 4 |
-| 2 | Setup & Lifecycle | CRITICAL | `setup-` | 3 |
+| 1 | Handler Design | CRITICAL | `handler-` | 5 |
+| 2 | Setup & Lifecycle | CRITICAL | `setup-` | 4 |
 | 3 | Request Reading | HIGH | `request-` | 2 |
 | 4 | Response Construction | HIGH | `response-` | 3 |
 | 5 | Test Patterns | HIGH | `test-` | 4 |
 | 6 | GraphQL | MEDIUM | `graphql-` | 2 |
 | 7 | Utilities | MEDIUM | `util-` | 2 |
 
-## All 20 Rules
+## All 22 Rules
 
 ### Handler Design (CRITICAL)
 
@@ -93,6 +93,7 @@ it.concurrent('name', server.boundary(async () => {
 | No query params in URL | `handler-no-query-params.md` | Query params in predicates are stripped — the handler over-matches the path |
 | v2 resolver signature | `handler-resolver-v2.md` | Use `({ request, params, cookies })`, not `(req, res, ctx)` |
 | v2 response construction | `handler-response-v2.md` | Use `HttpResponse.json()`, not `res(ctx.json())` |
+| WebSocket links | `handler-websocket-link.md` | `ws.link(url)` + `addEventListener('connection')`; the life-cycle event is `websocket:connection` |
 
 ### Setup & Lifecycle (CRITICAL)
 
@@ -101,6 +102,7 @@ it.concurrent('name', server.boundary(async () => {
 | Correct import paths | `setup-import-paths.md` | `msw/node` for server, `msw/browser` for worker |
 | Lifecycle hooks | `setup-lifecycle-hooks.md` | Always use beforeAll/afterEach/afterAll pattern |
 | File organization | `setup-file-organization.md` | Organize in `src/mocks/` with handlers, node, browser files |
+| `onUnhandledFrame` rename | `setup-unhandled-frame-rename.md` | `onUnhandledRequest` is ignored in JavaScript on v3, so unhandled requests reach the network |
 
 ### Request Reading (HIGH)
 
@@ -199,7 +201,7 @@ New in v3: `msw/vite` plugin (serves the worker script — no more copying `mock
 | `handler-api.md` | `http.*` and `graphql.*` methods, URL predicates, path params |
 | `response-api.md` | `HttpResponse` class, all static methods, cookie handling |
 | `server-api.md` | `setupServer`/`setupWorker`, lifecycle events, `boundary()` |
-| `test-patterns.md` | Vitest/Jest setup, overrides, concurrent isolation, cache clearing |
+| `test-patterns.md` | Vitest setup, Jest setup for ESM-only msw 3, overrides, concurrent isolation, cache clearing |
 | `migration-v1-to-v2.md` | Complete v1 to v2 breaking changes and migration guide |
 | `migration-v2-to-v3.md` | Complete v2 to v3 breaking changes, new APIs, and migration guide |
 | `anti-patterns.md` | 10 common mistakes with BAD/GOOD examples |

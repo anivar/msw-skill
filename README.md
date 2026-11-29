@@ -10,7 +10,7 @@ AI agents often generate outdated MSW v1 patterns — `rest.get()` instead of `h
 
 ## This Solution
 
-20 rules with incorrect/correct code examples that teach agents MSW v3's actual API, handler design, server lifecycle, response construction, testing patterns, GraphQL usage, and v1-to-v2 and v2-to-v3 migration. Each rule targets a specific mistake and shows exactly how to fix it.
+22 rules with incorrect/correct code examples that teach agents MSW v3's actual API, handler design, server lifecycle, response construction, testing patterns, GraphQL usage, and v1-to-v2 and v2-to-v3 migration. Each rule targets a specific mistake and shows exactly how to fix it.
 
 ## Install
 
@@ -31,12 +31,12 @@ npx skills add https://github.com/anivar/msw-skill
 
 ## What's Inside
 
-### 20 Rules Across 7 Categories
+### 22 Rules Across 7 Categories
 
 | Priority | Category | Rules | Impact |
 |----------|----------|-------|--------|
-| 1 | Handler Design | 4 | CRITICAL |
-| 2 | Setup & Lifecycle | 3 | CRITICAL |
+| 1 | Handler Design | 5 | CRITICAL |
+| 2 | Setup & Lifecycle | 4 | CRITICAL |
 | 3 | Request Reading | 2 | HIGH |
 | 4 | Response Construction | 3 | HIGH |
 | 5 | Test Patterns | 4 | HIGH |
@@ -49,15 +49,16 @@ Each rule file contains:
 - Correct code with explanation
 - Decision tables and additional context
 
-### 6 Deep-Dive References
+### 7 Deep-Dive References
 
 | Reference | Covers |
 |-----------|--------|
 | `handler-api.md` | `http.*` and `graphql.*` methods, URL predicates, path params, handler options |
 | `response-api.md` | `HttpResponse` class, all 7 static methods, cookie handling |
 | `server-api.md` | `setupServer`/`setupWorker`, lifecycle events, `boundary()`, `onUnhandledFrame` |
-| `test-patterns.md` | Vitest/Jest setup, per-test overrides, concurrent isolation, cache clearing |
+| `test-patterns.md` | Vitest setup, Jest setup for ESM-only msw 3, per-test overrides, concurrent isolation, cache clearing |
 | `migration-v1-to-v2.md` | Complete v1 to v2 breaking changes with migration mapping |
+| `migration-v2-to-v3.md` | v2 to v3: subpath imports, link-first GraphQL, `onUnhandledFrame`, path-matching changes, codemods |
 | `anti-patterns.md` | 10 common mistakes with BAD/GOOD examples |
 
 ## Structure
@@ -79,6 +80,7 @@ Each rule file contains:
     ├── server-api.md
     ├── test-patterns.md
     ├── migration-v1-to-v2.md
+    ├── migration-v2-to-v3.md
     └── anti-patterns.md
 ```
 
@@ -94,12 +96,13 @@ Each rule file contains:
 ### Library & Framework Skills
 | Skill | What it covers | Install |
 |-------|---------------|---------|
-| [zod-skill](https://github.com/anivar/zod-skill) | Zod v4 schema validation, parsing, error handling | `npx skills add anivar/zod-skill -g` |
+| [zod-skill](https://github.com/anivar/zod-skill) | Zod 4 and Zod 3 schema validation, parsing, error handling | `npx skills add anivar/zod-skill -g` |
 | [redux-saga-skill](https://github.com/anivar/redux-saga-skill) | Redux-Saga effects, fork model, channels, RTK | `npx skills add anivar/redux-saga-skill -g` |
 
-### Engineering Analysis
+### Engineering Practice
 | Skill | What it covers | Install |
 |-------|---------------|---------|
+| [agentic-sdlc](https://github.com/anivar/agentic-sdlc) | Plans, thin slices, test-first, review and evidence for coding agents, with a guard hook | `npx skills add anivar/agentic-sdlc -g` |
 | [contributor-codebase-analyzer](https://github.com/anivar/contributor-codebase-analyzer) | Code analysis, annual reviews, promotion readiness | `npx skills add anivar/contributor-codebase-analyzer -g` |
 
 ## Author

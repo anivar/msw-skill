@@ -6,8 +6,8 @@
     "blocks": "bun blocks.ts",
     "index": "bun index.ts",
     "guards": "bun test guards.test.ts",
-    "claims": "node --test claims/",
-    "check": "bun blocks.ts && bun index.ts && bun test guards.test.ts && node --test claims/"
+    "claims": "node --test 'claims/*.test.mjs'",
+    "check": "bun blocks.ts && bun index.ts && bun test guards.test.ts && node --test 'claims/*.test.mjs'"
   },
   "devDependencies": {
     "@apollo/client": "4.3.6",
@@ -20,7 +20,7 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "graphql": "17.0.2",
-    "msw": "3.0.3",
+    "msw": "3.0.8",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "swr": "2.5.1",

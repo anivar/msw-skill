@@ -49,4 +49,4 @@ For responses that don't need `Set-Cookie`, you can use either `new Response()` 
 
 ## Why
 
-In the browser, the Fetch API spec forbids `Set-Cookie` in the `Response` constructor's `Headers`. MSW's `HttpResponse` extends `Response` but keeps the header for mock responses, so mock cookies are testable. Node.js's `Response` does not filter the header (checked on Node 26 with msw 3.0.3), so only `HttpResponse` behaves the same in both environments.
+In the browser, the Fetch API spec forbids `Set-Cookie` in the `Response` constructor's `Headers`. MSW's `HttpResponse` extends `Response` but keeps the header for mock responses, so mock cookies are testable. Node.js's `Response` does not filter the header (checked on Node 26 with msw 3.0.8), so only `HttpResponse` behaves the same in both environments.

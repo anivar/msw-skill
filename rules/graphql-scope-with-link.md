@@ -54,4 +54,4 @@ const handlers = [
 
 ## Why
 
-`graphql.link(url)` creates a handler namespace that only matches requests to the URL it is given. With one exact link per API, operations with the same name on different APIs get different handlers. With a wildcard or RegExp link, the first matching handler answers every endpoint (checked on msw 3.0.3 with `'*'`, `'*/graphql'` and `/graphql$/`).
+`graphql.link(url)` creates a handler namespace that only matches requests to the URL it is given. With one exact link per API, operations with the same name on different APIs get different handlers. With a wildcard or RegExp link, the first matching handler answers every endpoint (checked on msw 3.0.8 with `'*'`, `'*/graphql'` and `/graphql$/`).
