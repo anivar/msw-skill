@@ -140,7 +140,7 @@ new HttpResponse(null, {
 
 ## Cookie Handling
 
-In the browser, a native `Response` drops `Set-Cookie` from its constructor headers. `HttpResponse` keeps it. Node.js keeps the header on both classes, so only `HttpResponse` behaves the same in both environments:
+In the browser, a native `Response` drops `Set-Cookie` from its constructor headers. `HttpResponse` keeps it. Node.js keeps the header on both classes, so only `HttpResponse` behaves the same in both environments. In the browser, mock cookies outlive `resetHandlers()` and a reload; see `rules/response-use-httpresponse.md`:
 
 ```typescript
 // GOOD: HttpResponse supports Set-Cookie

@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.4.0
+
+Security update, checked against **msw 3.0.13** (3.0.8 before) and the npm advisories of msw, its dependencies, Vite, Vitest, Storybook and Node.js. Every earlier claim test passes on 3.0.13 unchanged. msw 3.0.9 to 3.0.13 change no entrypoint, engine range or peer dependency.
+
+### Corrected — the skill taught something untrue
+
+- **`npx msw init --save` does not keep the worker script up to date on msw 3.** The skill said that an install copies it again. msw 2.15.0 has a postinstall script for that; msw 3 has none, so a committed `mockServiceWorker.js` misses fixes such as the 3.0.10 one for pages answered by another tab's mocks.
+- **The custom `onUnhandledFrame` example did not block requests.** `defaults.error()` only prints, and the request went to the real server with its credentials. The example now throws `HttpResponse.error()`.
+- **The login handler in anti-pattern 5 returned nothing for a valid login**, so msw sent the password to the real server, silently, also with `onUnhandledFrame: 'error'`.
+- **The Jest setup timed out on a fresh install.** @mswjs/interceptors 0.45.16 needs `setImmediate`, which jest-fixed-jsdom 0.0.11 does not restore. Both routes load a polyfill file, measured on Node.js 22.24.0 and 24.24.0 with Jest 30.5.2.
+- **`request.headers.get('cookie')` returns null only in the browser.** In Node.js it returns the header that the client sent.
+
+### Added
+
+- `references/security.md`: patched versions (msw, @mswjs/interceptors, Vite, Storybook, Vitest Browser Mode, Node.js 26), requests that reach the real network, and what a production build ships. `SKILL.md` has a short security list.
+- `test-unhandled-request` lists the three cases that `'error'` lets through. `util-bypass-vs-passthrough` says that both functions forward credentials and shows how to remove them.
+- `response-use-httpresponse` describes the browser cookie store, and the `Secure` cookie on an `http://` URL that leaves the request pending.
+- Storybook: install msw-storybook-addon 3.0.3, because 3.0.4 declares the peer range `msw ^2.0.0`.
+- `.github/check/claims/leaks.test.mjs` and `build.test.mjs` measure the new claims. The header test fails on @mswjs/interceptors 0.45.10.
+
+### Changed
+
+- The harness pins vite 8.4.5; 8.3.5 had GHSA-p4f5-76q4-ffq7 (critical). The harness never starts a dev server, so it was not exploitable there. msw, vitest, graphql and the other example libraries move to their latest compatible releases.
+- CI uses Node.js 26.15.1 (CVE-2026-143945), Bun 1.4.5 and setup-node 7.2.0. A weekly job runs `bun audit`.
+
 ## 1.3.0
 
 Checked against **msw 3.0.8**, the latest release (3.0.3 before). Every claim test passes on 3.0.8 unchanged; 3.0.4 to 3.0.8 change no entrypoint, engine range or peer dependency.

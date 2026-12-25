@@ -10,11 +10,11 @@ description: >
   setupWorker, graphql.query (removed in v3), ws.link, sse, server.use, onUnhandledRequest, "intercepted a request
   without a matching request handler", "mock service worker", "msw v3".
 license: MIT
-compatibility: "TypeScript/JavaScript projects using msw ^3.0.0 (audited against msw 3.0.8; Node.js >=22, TypeScript >=5.9)"
+compatibility: "TypeScript/JavaScript projects using msw ^3.0.0 (audited against msw 3.0.13; Node.js >=22, TypeScript >=5.9)"
 metadata:
   author: Anivar Aravind
   author_url: https://anivar.net
-  version: 1.3.0
+  version: 1.4.0
   tags: msw, mocking, api, testing, http, graphql, service-worker, fetch
 ---
 
@@ -126,7 +126,7 @@ it.concurrent('name', server.boundary(async () => {
 | Test behavior | `test-behavior-not-requests.md` | Assert on UI/state, not fetch call arguments |
 | Per-test overrides | `test-override-with-use.md` | Use `server.use()` for error/edge case tests |
 | Concurrent isolation | `test-concurrent-boundary.md` | Wrap concurrent tests in `server.boundary()` |
-| Unhandled requests | `test-unhandled-request.md` | Set `onUnhandledFrame: 'error'` |
+| Unhandled requests | `test-unhandled-request.md` | Set `onUnhandledFrame: 'error'`, and know the cases that still reach the network |
 
 ### GraphQL (MEDIUM)
 
@@ -194,6 +194,16 @@ MSW 3.0.0 is **ESM-only** and requires **Node.js >=22** and **TypeScript >=5.9**
 
 New in v3: `msw/vite` plugin (serves the worker script — no more copying `mockServiceWorker.js` into public), GraphQL v17 and link-first subscriptions, the WebSocket Extension API, page-navigation and form-submission interception, passthrough request-header modification, and per-utility `msw/utils/*` modules for smaller bundles.
 
+## Security Quick Reference
+
+Check these when you set up msw, upgrade it, or review a project that uses it. Details and sources: `references/security.md`.
+
+- Use msw 3.0.13 or later and refresh the lockfile. On msw 3, installing it does not update a committed `mockServiceWorker.js`: run `npx msw init` after each upgrade.
+- `onUnhandledFrame: 'error'` does not stop asset-like paths (`/users.json`) or a handler that returns nothing. In a custom callback, `defaults.error()` only prints; throw to block the request.
+- `bypass()` and `passthrough()` send the original credentials to the real server.
+- Put `import('./mocks/browser')` behind `import.meta.env.DEV`, so that a production build has no handlers or fixtures.
+- Use a patched Vite and Storybook, and Node.js 26.15.1 or later on the 26 line.
+
 ## References
 
 | Reference | Covers |
@@ -204,4 +214,5 @@ New in v3: `msw/vite` plugin (serves the worker script — no more copying `mock
 | `test-patterns.md` | Vitest setup, Jest setup for ESM-only msw 3, overrides, concurrent isolation, cache clearing |
 | `migration-v1-to-v2.md` | Complete v1 to v2 breaking changes and migration guide |
 | `migration-v2-to-v3.md` | Complete v2 to v3 breaking changes, new APIs, and migration guide |
+| `security.md` | Patched versions of msw and the tools around it, how a mocked test reaches the real network, what a build ships |
 | `anti-patterns.md` | 10 common mistakes with BAD/GOOD examples |

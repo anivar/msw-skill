@@ -43,7 +43,7 @@ msw 3 is ESM-only, and Jest's default CommonJS runtime cannot `require()` it. Th
 Must use import to load ES Module: node_modules/msw/lib/node/index.js
 ```
 
-Pick one of two routes (measured with Jest 30.5.2, jest-fixed-jsdom 0.0.11 and msw 3.0.8):
+Pick one of two routes (measured with Jest 30.5.2, jest-fixed-jsdom 0.0.11, msw 3.0.13 and @mswjs/interceptors 0.45.16):
 
 | Node.js | Route | What changes |
 |---------|-------|--------------|
@@ -56,10 +56,11 @@ Without the flag, neither route loads msw. On Node.js 22 the flag alone is not e
 // jest.config.js (Node.js 24.9+, CommonJS project)
 // npm i -D jest-fixed-jsdom
 module.exports = {
+  setupFiles: ['./jest.polyfills.js'],
   setupFilesAfterEnv: ['./jest.setup.js'],
   // jest-environment-jsdom replaces Node.js globals with polyfills and drops TextEncoder and
   // fetch, which msw needs ("ReferenceError: TextEncoder is not defined"). jest-fixed-jsdom is
-  // jsdom with the Node.js globals put back, and it sets the export conditions msw/node needs.
+  // jsdom with most Node.js globals put back, and it sets the export conditions msw/node needs.
   testEnvironment: 'jest-fixed-jsdom',
 }
 ```
@@ -75,11 +76,20 @@ module.exports = {
 ```javascript
 // jest.config.js (Node.js 22, "type": "module" in package.json)
 export default {
+  setupFiles: ['./jest.polyfills.js'],
   setupFilesAfterEnv: ['./jest.setup.js'],
   testEnvironment: 'jest-fixed-jsdom',
   transform: {}, // no transform: Jest loads the files as ES modules
 }
 ```
+
+```javascript
+// jest.polyfills.js — with "type": "module", import the two functions from 'node:timers' instead
+const { setImmediate, clearImmediate } = require('node:timers')
+Object.assign(globalThis, { setImmediate, clearImmediate })
+```
+
+`jest-fixed-jsdom` 0.0.11 does not put `setImmediate` back, and @mswjs/interceptors 0.45.16 needs it to send a response body. Without the polyfill file, a mocked `fetch` never resolves and the test times out with `ReferenceError: setImmediate is not defined`. An older msw 3 does not avoid this: a fresh install of msw 3.0.8 gets the same interceptors version.
 
 ```typescript
 // jest.setup.js — the same file on both routes, as an ES module
@@ -90,7 +100,7 @@ afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 ```
 
-A Node-only suite (no DOM) uses `testEnvironment: 'node'` and needs no jsdom package. TypeScript test files on the native ESM route need a transform that keeps ESM, such as `ts-jest` with `useESM`. Upstream calls `jest-fixed-jsdom` a workaround and recommends Vitest, which needs none of this.
+A Node-only suite (no DOM) uses `testEnvironment: 'node'` and needs no jsdom package and no polyfill file. TypeScript test files on the native ESM route need a transform that keeps ESM, such as `ts-jest` with `useESM`. Upstream calls `jest-fixed-jsdom` a workaround and recommends Vitest, which needs none of this.
 
 ## Per-Test Overrides
 
@@ -391,7 +401,7 @@ In Apollo Client 4, `ApolloProvider` is exported from `@apollo/client/react`, no
 
 ## Conditional Browser Mocking
 
-Browser mocking needs the worker script served at `/mockServiceWorker.js`. On Vite, add the `msw/vite` plugin (v3), which serves it. Elsewhere, run `npx msw init <PUBLIC_DIR> --save` and commit the generated `mockServiceWorker.js` (see `rules/setup-file-organization.md`). Without either, `worker.start()` fails because the registration 404s.
+Browser mocking needs the worker script served at `/mockServiceWorker.js`. On Vite, add the `msw/vite` plugin (v3), which serves it. Use Vite 6.4.6, 7.3.8, 8.1.7, 8.2.6, 8.3.7 or later: on older versions, anyone who can reach a dev server started with `--host` can run code on your machine (CVE-2026-140097, known to be exploited). Elsewhere, run `npx msw init <PUBLIC_DIR> --save` and commit the generated `mockServiceWorker.js`; run `npx msw init` again after every msw upgrade (see `rules/setup-file-organization.md`). Without either, `worker.start()` fails because the registration 404s.
 
 Enable mocking only in development:
 
@@ -409,6 +419,8 @@ enableMocking().then(() => {
   ReactDOM.createRoot(document.getElementById('root')!).render(<App />)
 })
 ```
+
+Keep the `import()` itself behind the build-time check. A static import of `./mocks/browser`, or a runtime flag such as `localStorage.mocks`, puts the handlers and their fixture data in the production bundle, also when `worker.start()` never runs (`.github/check/claims/build.test.mjs`).
 
 ### In Storybook
 
@@ -428,5 +440,7 @@ export default {
   ],
 }
 ```
+
+Install `msw-storybook-addon@3.0.3` exactly: 3.0.4 declares the peer range `msw ^2.0.0`, so npm refuses it beside msw 3 (ERESOLVE). Use Storybook 8.6.19, 9.1.21, 10.6.2 or a stable 11: older dev servers let a website you visit inject code (GHSA-f2ph-cmg5-wxc8).
 
 msw-storybook-addon 3 has no `initialize()` export. In CSF 3.0, pass a setup function to `mswLoader` from `msw-storybook-addon/csf3`. The addon deprecates this CSF 3.0 loader API. With CSF Next, pass the same function to the default export: `definePreview({ addons: [addonMsw(setup)] })`. Handlers given to `setupWorker()` stay active when the addon resets handlers between stories. The addon README still passes `onUnhandledRequest`; msw 3 renamed that option to `onUnhandledFrame`.

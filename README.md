@@ -26,7 +26,7 @@ npx skills add https://github.com/anivar/msw-skill
 
 ## Baseline
 
-- msw ^3.0.0
+- msw ^3.0.0 (3.0.13 or later recommended; see `references/security.md`)
 - TypeScript/JavaScript
 
 ## What's Inside
@@ -49,7 +49,7 @@ Each rule file contains:
 - Correct code with explanation
 - Decision tables and additional context
 
-### 7 Deep-Dive References
+### 8 Deep-Dive References
 
 | Reference | Covers |
 |-----------|--------|
@@ -59,6 +59,7 @@ Each rule file contains:
 | `test-patterns.md` | Vitest setup, Jest setup for ESM-only msw 3, per-test overrides, concurrent isolation, cache clearing |
 | `migration-v1-to-v2.md` | Complete v1 to v2 breaking changes with migration mapping |
 | `migration-v2-to-v3.md` | v2 to v3: subpath imports, link-first GraphQL, `onUnhandledFrame`, path-matching changes, codemods |
+| `security.md` | Patched versions of msw, Vite, Storybook and Node.js; how a mocked test reaches the real network; what a build ships |
 | `anti-patterns.md` | 10 common mistakes with BAD/GOOD examples |
 
 ## Structure
@@ -81,6 +82,7 @@ Each rule file contains:
     ├── test-patterns.md
     ├── migration-v1-to-v2.md
     ├── migration-v2-to-v3.md
+    ├── security.md
     └── anti-patterns.md
 ```
 

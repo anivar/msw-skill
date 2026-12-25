@@ -58,6 +58,22 @@ http.get('/api/user', async ({ request }) => {
 | `passthrough()` | No | Yes — goes to real server | Conditional mocking |
 | `bypass(request)` | Yes — supplementary | No — you handle response | Response patching / proxying |
 
+## Credentials
+
+Both functions send the original request to the real server with its `Authorization` and `Cookie` headers and its body, also under `onUnhandledFrame: 'error'`. Use a test account, or remove the header first:
+
+```typescript
+import { bypass } from 'msw/utils/bypass'
+
+http.get('/api/user', ({ request }) => {
+  const headers = new Headers(request.headers)
+  headers.delete('authorization')
+  return fetch(bypass(request, { headers }))
+})
+```
+
+Use msw 3.0.5 or later. Earlier 3.0.x accepts an `@mswjs/interceptors` below 0.45.11, which turns a header value that contains `: ` into extra headers on every `fetch` that reaches the real server.
+
 ## Why
 
 `passthrough()` is for conditional mocking — "sometimes mock, sometimes real." `bypass()` is for response augmentation — "fetch the real data, then modify it before returning." Using them incorrectly leads to infinite request loops or unintended network calls.
