@@ -47,6 +47,18 @@ beforeAll(() => {
 | `'bypass'` | Silent, request passes through |
 | `({ frame, defaults }) => {}` | Custom function for conditional handling. Opts you out of the built-in common-asset exemption — re-apply it with `isCommonAssetRequest(frame.data.request)` after `frame instanceof HttpNetworkFrame` (see `references/server-api.md`) |
 
+## What `'error'` does not stop
+
+Three kinds of request still reach the real network, with their credentials. The first two pass `'error'`; the third passes a custom callback (measured on msw 3.0.13, `.github/check/claims/leaks.test.mjs`):
+
+| Case | Console | What to do |
+|------|---------|------------|
+| A matched handler returns nothing | Silent | Return a response on every path through the resolver |
+| The path looks like a static asset (`/users.json`, `/invoice.pdf`, `/export.csv`), with any method and host | Silent | Add a handler, or use a custom callback that throws |
+| A custom callback calls `defaults.error()` and returns | Prints the error | `defaults.*` only print. `throw HttpResponse.error()` to block the request |
+
+The printed message of `'warn'` and `'error'` includes the request body, so a real password in a test reaches the CI log. Use invented values.
+
 ## Why
 
 `onUnhandledFrame: 'error'` turns a missing handler into a failed request and a clear console error, instead of a silent call to the real network. This catches typos in URLs, forgotten handlers for new endpoints, and accidental real network requests during testing.

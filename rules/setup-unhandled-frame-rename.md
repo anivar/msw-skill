@@ -35,4 +35,4 @@ server.listen({ onUnhandledFrame: 'error' })
 
 ## Why
 
-Search the whole repository when upgrading, including JavaScript setup files, Storybook previews (`.storybook/preview.*`) and `worker.start()` calls: `grep -rn onUnhandledRequest`. The custom callback changed shape at the same time, from `(request, print)` to one `{ frame, defaults }` object; see `test-unhandled-request.md` and `references/server-api.md`. The claims check measures the ignored key on msw 3.0.8 (`.github/check/claims/unhandled.test.mjs`).
+Search the whole repository when upgrading, including JavaScript setup files, Storybook previews (`.storybook/preview.*`) and `worker.start()` calls: `grep -rn onUnhandledRequest`. The custom callback changed shape at the same time, from `(request, print)` to one `{ frame, defaults }` object; see `test-unhandled-request.md` and `references/server-api.md`. The claims check measures the ignored key on msw 3.0.13 (`.github/check/claims/unhandled.test.mjs`).

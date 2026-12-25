@@ -103,6 +103,9 @@ http.post('/login', async ({ request }) => {
   if (!email) {
     return new HttpResponse('Missing email', { status: 400 })
   }
+
+  // Without this line, a valid login is sent to the real server
+  return HttpResponse.json({ ok: true })
 })
 ```
 

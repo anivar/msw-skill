@@ -2,12 +2,15 @@
 import http from "node:http";
 
 export async function startReal() {
+  const requests = [];
   const server = http.createServer((req, res) => {
+    requests.push({ method: req.method, url: req.url, headers: req.headers });
     res.setHeader("content-type", "application/json");
     res.end(JSON.stringify({ from: "real", url: req.url }));
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   return {
+    requests, // every request that reached the server
     base: `http://127.0.0.1:${server.address().port}`,
     close: () => new Promise((resolve) => server.close(resolve)),
   };

@@ -1,6 +1,6 @@
 # MSW v2 to v3 Migration Guide
 
-MSW 3.0 (checked against 3.0.8) restructures the package entrypoints, makes GraphQL mocking link-first, and unifies the handling of unhandled requests and WebSocket connections. Official guide: https://mswjs.io/docs/migrations/2.x-to-3.x — MSW also ships **codemods** for the migration (see the official guide's "Codemods" link).
+MSW 3.0 (checked against 3.0.13) restructures the package entrypoints, makes GraphQL mocking link-first, and unifies the handling of unhandled requests and WebSocket connections. Official guide: https://mswjs.io/docs/migrations/2.x-to-3.x — MSW also ships **codemods** for the migration (see the official guide's "Codemods" link).
 
 ## Contents
 
@@ -21,14 +21,16 @@ MSW 3.0 (checked against 3.0.8) restructures the package entrypoints, makes Grap
 | Requirement | v2 | v3 |
 |-------------|----|----|
 | Module format | CJS + ESM | **ESM only** |
-| Node.js | v18+ | **v22+** (v24 and v26 also supported; msw 3.0.8's `engines` field says `>=22.12.0`) |
+| Node.js | v18+ | **v22+** (v24 and v26 also supported; msw 3.0.13's `engines` field says `>=22.12.0`). On Node.js 26, use 26.15.1 or later (CVE-2026-143945) |
 | TypeScript | v4.7+ (msw 2.15.0 declares `>=4.8`) | **v5.9+** (v6.0 and v7.0 also supported) |
 
-If your project still needs CommonJS, Node.js <22, or TypeScript <5.9, stay on `msw@2` (`^2.15.0`) until you can upgrade the toolchain.
+If your project still needs CommonJS, Node.js <22, or TypeScript <5.9, stay on `msw@2` (`^2.15.0`) until you can upgrade the toolchain. 2.15.0 is the last 2.x release, so fixes made in 3.x are not in it.
+
+Upgrading `msw` alone can leave its dependencies at old locked versions. Refresh them too: `npm update @mswjs/interceptors tough-cookie`, or the same command of your package manager.
 
 ## Imports — everything moves to subpaths
 
-Request handlers, event handlers, and utilities are now exported from designated entrypoints instead of the package root. In msw 3.0.8 the root `msw` module still re-exports most of them (`http`, `HttpResponse`, `ws`, `sse`, `delay`, `bypass`, `passthrough`, `isCommonAssetRequest`), but not `graphql`, `setupServer` or `setupWorker`. Follow the subpaths: an import of `graphql` from `msw` breaks.
+Request handlers, event handlers, and utilities are now exported from designated entrypoints instead of the package root. In msw 3.0.13 the root `msw` module still re-exports most of them (`http`, `HttpResponse`, `ws`, `sse`, `delay`, `bypass`, `passthrough`, `isCommonAssetRequest`), but not `graphql`, `setupServer` or `setupWorker`. Follow the subpaths: an import of `graphql` from `msw` breaks.
 
 Before (v2):
 
@@ -103,7 +105,7 @@ server.listen({ onUnhandledFrame: 'error' })
 
 The old name is not an alias. TypeScript rejects `onUnhandledRequest` (TS2353); plain JavaScript ignores it, so the default `'warn'` applies and unhandled requests reach the network without failing anything.
 
-The custom callback shape changed too: it receives a single `{ frame, defaults }` object instead of `(request, print)`. Narrow with `frame instanceof HttpNetworkFrame` (from `msw/experimental`) before reading data — a `frame.protocol` check does not narrow the type — and call a method on `defaults` to fall back to a built-in strategy:
+The custom callback shape changed too: it receives a single `{ frame, defaults }` object instead of `(request, print)`. Narrow with `frame instanceof HttpNetworkFrame` (from `msw/experimental`) before reading data — a `frame.protocol` check does not narrow the type — and call a method on `defaults` to print a built-in message. `defaults.error()` does not block the request; throw `HttpResponse.error()` for that (see `references/server-api.md`):
 
 ```typescript
 import { HttpNetworkFrame } from 'msw/experimental'
@@ -161,7 +163,7 @@ If you used `handleRequest` to build a custom interception layer, look at the ex
 ## Path matching moved to `@msw/url`
 
 msw 3.0.0 replaced `path-to-regexp` with its own matcher, `@msw/url`. Two results of this change are
-not in the msw migration guide. Both were measured with the same handlers on msw 2.15.0 and msw 3.0.3, and rechecked on 3.0.8.
+not in the msw migration guide. Both were measured with the same handlers on msw 2.15.0 and msw 3.0.3, and rechecked on 3.0.13.
 
 **A repeating path parameter is one string, not an array.**
 
@@ -197,7 +199,7 @@ http.get(/\/user\/(\d+)$/, ({ params }) => {
 
 ## Additional behavior changes (from the release notes)
 
-- Cookies are no longer managed in Node.js; your environment's default applies (browser unaffected). `request.headers.get('cookie')` returns null in handlers — use the `cookies` resolver argument.
+- Cookies are no longer managed in Node.js; your environment's default applies (browser unaffected). In the browser, `request.headers.get('cookie')` returns null in handlers; in Node.js it returns the header that the client sent. The `cookies` resolver argument works in both.
 - MSW no longer patches `setTimeout` to circumvent fake timers — advance fake timers explicitly.
 - `file://` requests and HTTP-to-WebSocket upgrades via `fetch()` throw in Node.js.
 - `bypass()` removes the `Content-Length` request header.
@@ -212,6 +214,8 @@ import { msw } from 'msw/vite'
 
 export default defineConfig({ plugins: [msw()] })
 ```
+
+  Import `virtual:msw` only behind `import.meta.env.DEV`; without the guard, the production build contains the worker script.
 
 - **GraphQL v17** support and **GraphQL subscriptions**.
 - **WebSocket Extension API** for custom experiences, plus the `websocket:error` life-cycle event.
@@ -232,3 +236,4 @@ export default defineConfig({ plugins: [msw()] })
 9. `await worker.stop()` where shutdown ordering matters.
 10. If you relied on MSW handling fake timers or cookie headers in Node, make both explicit in tests.
 11. Search for repeating path parameters (`:name+`, `:name*`) and treat their value as a string. Replace RegExp tokens in string predicates (`:id(\\d+)`) with a `RegExp` predicate.
+12. If the project commits `mockServiceWorker.js`, run `npx msw init` now and after every later msw upgrade. msw 3 has no postinstall script that does it for you. On Vite, move to `msw/vite` and delete the copy in `public/`.

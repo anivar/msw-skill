@@ -1,6 +1,8 @@
 # Type-checks every code block in the skill, checks that the index files agree, runs the text guards, and runs
 # the behaviour claims with the pinned msw on Node.js. The weekly job runs the blocks, guards and claims against
-# msw@latest, so a new msw release that breaks a claim fails visibly. A release of the skill stays a manual step.
+# msw@latest, so a new msw release that breaks a claim fails visibly, and checks the locked packages for known
+# advisories. The audit is not in the pull-request job: a new advisory would fail unrelated changes. A release of
+# the skill stays a manual step.
 name: gate
 
 on:
@@ -23,11 +25,11 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
       # The claims run on Node.js: under bun test 1.4.4, msw 3.0.3 did not answer a fetch that a handler matched.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          node-version: 26.15.1
       - name: Install the pinned msw, TypeScript and example libraries
         working-directory: .github/check
         run: bun install --frozen-lockfile
@@ -44,10 +46,10 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.4.4
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+          bun-version: 1.4.5
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          node-version: 26.15.1
       - name: Install, then move msw to the latest release
         working-directory: .github/check
         run: |
@@ -57,4 +59,18 @@ jobs:
       # index.ts is skipped here: it requires the pinned msw to equal the version SKILL.md was audited against.
       - name: Blocks, guards and claims against msw@latest
         working-directory: .github/check
-        run: bun blocks.ts && bun test guards.test.ts && node --test claims/
+        run: bun blocks.ts && bun test guards.test.ts && node --test 'claims/*.test.mjs'
+
+  audit:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - name: Known advisories in the locked packages
+        working-directory: .github/check
+        run: bun audit

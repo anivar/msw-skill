@@ -204,7 +204,7 @@ server.events.removeAllListeners()
 | `'bypass'` | Silent, request passes through |
 | Custom function | Conditional handling |
 
-**Built-in asset exemption:** for the string strategies, MSW first checks `isCommonAssetRequest(request)` and silently ignores common static asset requests, so they are never treated as unhandled. These never warn or error.
+**Built-in asset exemption:** for the string strategies, MSW first checks `isCommonAssetRequest(request)` and silently ignores common static asset requests, so they are never treated as unhandled. These never warn or error: they go to the real network with their credentials, also with `'error'`. The check reads only the path, not the method or host, so a `POST /users.json` or `/invoice.pdf` counts as an asset. If your API has such paths, add handlers for them or use a custom callback that throws.
 
 ### Built-in strategies
 
@@ -216,10 +216,11 @@ server.listen({ onUnhandledFrame: 'bypass' })  // silent passthrough
 
 ### Custom strategy
 
-v3 changed the callback shape: a single `{ frame, defaults }` object instead of `(request, print)`. Narrow with `frame instanceof HttpNetworkFrame` (from `msw/experimental`) before reading `frame.data` — a `frame.protocol` check does not narrow its type — and call a method on `defaults` (`defaults.warn()`, `defaults.error()`) to use a built-in strategy.
+v3 changed the callback shape: a single `{ frame, defaults }` object instead of `(request, print)`. Narrow with `frame instanceof HttpNetworkFrame` (from `msw/experimental`) before reading `frame.data` — a `frame.protocol` check does not narrow its type — and call a method on `defaults` (`defaults.warn()`, `defaults.error()`) to print the built-in message. **`defaults.error()` only prints.** When the callback returns, the request goes to the real network. Throw `HttpResponse.error()` to block it.
 
 ```typescript
 import { HttpNetworkFrame } from 'msw/experimental'
+import { HttpResponse } from 'msw/http'
 import { isCommonAssetRequest } from 'msw/utils/is-common-asset-request'
 
 server.listen({
@@ -237,10 +238,13 @@ server.listen({
       }
     }
 
-    defaults.error()
+    defaults.error() // prints the message, does not block
+    throw HttpResponse.error() // blocks: fetch rejects with a TypeError
   },
 })
 ```
+
+The same `throw` keeps a WebSocket connection off the network, but the client still sees `open`.
 
 ## server.boundary()
 

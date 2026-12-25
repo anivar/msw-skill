@@ -2,7 +2,7 @@
 
 > This document is for AI agents and LLMs to follow when writing, reviewing, or debugging MSW (Mock Service Worker) handlers, server setup, and test patterns. It compiles all rules and references into a single executable guide.
 
-**Baseline:** msw ^3.0.0 (audited against 3.0.8; ESM-only, Node.js >=22, TypeScript >=5.9)
+**Baseline:** msw ^3.0.0 (audited against 3.0.13; ESM-only, Node.js >=22, TypeScript >=5.9)
 
 ---
 
@@ -81,7 +81,7 @@ Resolver info properties:
 | Property | Type | Description |
 |----------|------|-------------|
 | `request` | `Request` | Standard Fetch API Request object |
-| `params` | `Record<string, string \| string[]>` | Path parameters. In msw 3.0.8 a repeating param (`:segments+`, `:path*`) arrives as one string with its slashes (`'a/b'`); the docs and the type also allow an array |
+| `params` | `Record<string, string \| string[]>` | Path parameters. In msw 3.0.13 a repeating param (`:segments+`, `:path*`) arrives as one string with its slashes (`'a/b'`); the docs and the type also allow an array |
 | `cookies` | `Record<string, string>` | Parsed request cookies |
 | `requestId` | `string` | Unique request identifier |
 | `finalize` | `Function` | Schedule a cleanup callback to run after the resolver completes |
@@ -243,9 +243,9 @@ Browser setup also needs the worker script on disk before `worker.start()` will 
 npx msw init <PUBLIC_DIR> --save
 ```
 
-This copies `mockServiceWorker.js` into your public directory — commit it, and verify it is served at `/mockServiceWorker.js`. The `--save` flag records `msw.workerDirectory` in `package.json`, so the script is copied again automatically whenever you install `msw`.
+This copies `mockServiceWorker.js` into your public directory — commit it, and verify it is served at `/mockServiceWorker.js`. The `--save` flag records `msw.workerDirectory` in `package.json`, so that a later `npx msw init` with no arguments copies to the same place. msw 3 has no postinstall script (msw 2 had one): installing a new msw leaves the old worker in place, without its fixes. Run `npx msw init` after every msw upgrade and commit the result.
 
-**On Vite projects, prefer the `msw/vite` plugin** (v3): it serves the worker script for you — no `msw init` copy step — and exposes a preconfigured network via the `virtual:msw` module.
+**On Vite projects, prefer the `msw/vite` plugin** (v3): it serves the worker script for you — no `msw init` copy step — and exposes a preconfigured network via the `virtual:msw` module. Import `virtual:msw` only behind `import.meta.env.DEV`: without the guard, the production build contains the worker script and the handlers. `msw({ mode: 'worker-only' })` always emits the worker script. Delete `public/mockServiceWorker.js` when you move to the plugin.
 
 ---
 
@@ -434,6 +434,14 @@ server.listen({ onUnhandledFrame: 'error' })
 | `'bypass'` | Silent, passes through |
 | `({ frame, defaults }) => {}` | Conditional handling. Opts you out of the built-in common-asset exemption — re-apply it with `isCommonAssetRequest(frame.data.request)` after `frame instanceof HttpNetworkFrame` |
 
+Three kinds of request still reach the real network, with their credentials. The first two pass `'error'`; the third passes a custom callback (measured on msw 3.0.13, `.github/check/claims/leaks.test.mjs`):
+
+| Case | Console | What to do |
+|------|---------|------------|
+| A matched handler returns nothing | Silent | Return a response on every path through the resolver |
+| The path looks like a static asset (`/users.json`, `/invoice.pdf`, `/export.csv`), with any method and host | Silent | Add a handler, or use a custom callback that throws |
+| A custom callback calls `defaults.error()` and returns | Prints the error | `defaults.*` only print. `throw HttpResponse.error()` to block the request |
+
 ---
 
 ## 6. GraphQL
@@ -518,6 +526,8 @@ http.get('/api/user', async ({ request }) => {
 |----------|---------------------|---------------------|----------|
 | `passthrough()` | No | Yes | Conditional mocking |
 | `bypass(request)` | Yes | No | Response patching |
+
+Both send the original `Authorization`, `Cookie` and body to the real server. Use a test account, or remove them: `bypass(request, { headers })`.
 
 ### Rule: Use Explicit Milliseconds with `delay()`
 

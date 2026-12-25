@@ -62,6 +62,9 @@ guard("1.2.1", "onUnhandledFrame: 'error' does not throw into the test", /fails 
 guard("1.3.0", "msw 3 is ESM-only: the Jest setup names the route that loads it, not an msw 2 CommonJS fix", /breaks MSW 2\.x's Fetch primitives/);
 guard("1.3.0", "the life-cycle events are not only the seven HTTP ones in v3", /^7 event types available/);
 
+guard("1.4.0", "msw 3 has no postinstall script: an install does not copy the worker script again", /copied again automatically/);
+guard("1.4.0", "defaults.error() in a custom callback only prints; it is not a built-in strategy", /to (use|fall back to) a built-in strategy/);
+
 // Dates say when something was checked; the skill names the library version instead. Dates in code are data.
 guard(
   "DATE",

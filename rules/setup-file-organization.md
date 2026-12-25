@@ -66,7 +66,9 @@ Browser setup needs one extra step: the worker script must exist on disk before 
 npx msw init <PUBLIC_DIR> --save
 ```
 
-This copies `mockServiceWorker.js` into your public directory — commit it, and verify it is served at `/mockServiceWorker.js`. The `--save` flag records `msw.workerDirectory` in `package.json`, so the script is copied again automatically whenever you install `msw`, keeping it in sync with the installed version. On Vite projects, the `msw/vite` plugin (v3) serves the worker script instead — no init step needed.
+This copies `mockServiceWorker.js` into your public directory — commit it, and verify it is served at `/mockServiceWorker.js`. The `--save` flag records `msw.workerDirectory` in `package.json`, so that a later `npx msw init` with no arguments copies to the same place. msw 3 has no postinstall script (msw 2 had one): installing a new msw leaves the old worker in place, without its fixes. Run `npx msw init` after every msw upgrade and commit the result.
+
+On Vite projects, the `msw/vite` plugin (v3) serves the worker script instead — no init step needed, and the script always matches the installed msw. Delete `public/mockServiceWorker.js` when you move to the plugin: Vite copies everything in `public/` into the production build. Import `virtual:msw` only behind `import.meta.env.DEV`: without the guard, the production build contains the worker script and the handlers. `msw({ mode: 'worker-only' })` always emits the worker script.
 
 ```typescript
 // src/mocks/browser.ts
